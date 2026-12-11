@@ -13,7 +13,7 @@ This path uses the repository's tested synthetic pipeline, so you can learn the 
 You do not need a cluster account for the first five checkpoints. Take them in order; each one gives you evidence that the next step is worth trying.
 
 {: .key }
-Run every command in this page from the example's top-level directory: the directory that contains `analysis/`, `data/`, `scripts/`, and `slurm/`.
+After checkpoint 1, run the commands from the directory containing `analysis/`, `data/`, `scripts/`, and `slurm/`.
 
 ## Before you begin
 
@@ -157,19 +157,20 @@ combine_job=${combine_job%% *}
 results_dir=${submission#* results_dir=}
 ```
 
-The wrapper prints one line containing `array_job=...`, `combine_job=...`, and `results_dir=...`. The last five lines save that run context for the checks below, including project paths that contain spaces.
+The `printf` line displays the submission receipt. Continue when it shows numeric `array_job` and `combine_job` values and a `results_dir` path. The parameter expansions preserve paths that contain spaces.
 
-Monitor the fan-out and inspect accounting:
+While the jobs are queued or running, monitor them with `squeue`.
 
 ```bash
 ./scripts/monitor.sh "$array_job"
-./scripts/sacct_summary.sh "$array_job"
-scontrol show job "$combine_job"
+squeue -j "$combine_job"
 ```
 
-After the combine job completes, inspect the run directory reported at submission:
+After the combine job completes, check the recorded final states and inspect the run directory.
 
 ```bash
+./scripts/sacct_summary.sh "$array_job"
+./scripts/sacct_summary.sh "$combine_job"
 test -s "$results_dir/combined_results.csv"
 test -s "$results_dir/summary.md"
 grep 'Validated task results' "$results_dir/summary.md"
@@ -177,18 +178,15 @@ grep 'Validated task results' "$results_dir/summary.md"
 
 **Checkpoint:** all 24 array elements and the combine job report `COMPLETED`; `summary.md` reports 24 validated task results.
 
-{: .cluster }
-This example is tested on Great Lakes. You can use the same scheduler pattern on Armis2 after checking its current account, partition, storage, billing, and sensitive-data policies; a duplicate training run is not needed.
-
 ## 7. Recover only failed elements
 
-For a real failed array, diagnose the element-specific logs first:
+Wait for the original array to finish, then diagnose the failed elements in their logs.
 
 ```bash
 ./scripts/rerun_failed.sh "$array_job" "$results_dir"
 ```
 
-The helper does not submit anything. After correcting the cause, run the `submit_pipeline.sh` command it suggests. That command targets the **existing** result directory and schedules a replacement combine job. Do not point a partial recovery at a new directory: the combine stage needs the successful original results as well as the replacements.
+If the original combine job stays pending with `DependencyNeverSatisfied`, cancel that job with `scancel "$combine_job"`. After correcting the cause, run the `submit_pipeline.sh` command the helper suggests. It schedules a replacement combine job and reuses the **existing** result directory so that the combine stage can read both the successful original results and their replacements for the failed tasks.
 
 ## Continue learning
 

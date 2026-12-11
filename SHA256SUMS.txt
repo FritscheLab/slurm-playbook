@@ -1,3 +1,3 @@
-ae3faed30676cb287fae1bab5af3534b9afe52e6dfbc6ee54de8df8d305e026e  docs/assets/downloads/slurm-example-pipeline.zip
+033904a03b9727e426d7fa189394e81d6af9604005ba836b689cac4421eea323  docs/assets/downloads/slurm-example-pipeline.zip
 2127dd514b8c08794e293a6d344bd0bb3acda3eaebbe6737161b3de967459c25  docs/assets/downloads/slurm-session-cheatsheets.pdf
 9140cdbcf167e7d8022be42495b7aa85c71ba52faaf72911912feb4ec9908e3c  docs/assets/downloads/slurm-tutorial-slides.pdf

@@ -43,6 +43,8 @@ def source_files() -> list[Path]:
     files: list[Path] = []
     for path in SOURCE_DIR.rglob("*"):
         relative = path.relative_to(SOURCE_DIR)
+        if relative.parts[0] == ".test-output":
+            continue
         if path.is_symlink():
             raise ValueError(f"refusing to package symlink: {relative}")
         if not path.is_file():

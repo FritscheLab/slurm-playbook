@@ -24,11 +24,18 @@ command -v sacct >/dev/null 2>&1 || {
   printf 'ERROR: sacct is not available in this environment\n' >&2
   exit 127
 }
-# -X omits job steps; awk keeps only individual elements of this array.
-failed_rows=$(sacct -nX -P -j "$ARRAY_JOB_ID" \
-  --state=FAILED,OUT_OF_MEMORY,TIMEOUT,CANCELLED,NODE_FAIL,PREEMPTED,BOOT_FAIL,DEADLINE,REVOKED \
-  --format=JobIDRaw,State,ExitCode \
-  | awk -F'|' -v id="$ARRAY_JOB_ID" '$1 ~ ("^" id "_[0-9]+$")')
+# JobID carries the array index. Expand grouped elements and filter the
+# reported state here so tasks cancelled before becoming eligible are included.
+failed_rows=$(sacct -nX -P --array -j "$ARRAY_JOB_ID" \
+  --format=JobID,State%32,ExitCode \
+  | awk -F'|' -v id="$ARRAY_JOB_ID" '
+      $1 ~ ("^" id "_[0-9]+$") {
+        state = $2
+        sub(/^[[:space:]]+/, "", state)
+        sub(/[[:space:]].*$/, "", state)
+        if (state ~ /^(FAILED|OUT_OF_MEMORY|TIMEOUT|CANCELLED|NODE_FAIL|PREEMPTED|BOOT_FAIL|DEADLINE)$/)
+          print
+      }')
 
 if [[ -z $failed_rows ]]; then
   printf 'No failed terminal array elements found for %s.\n' "$ARRAY_JOB_ID"
@@ -36,7 +43,7 @@ if [[ -z $failed_rows ]]; then
 fi
 
 printf '%s\n' 'Failed elements (inspect their logs before resubmitting):'
-printf '%s\n%s\n' 'JobIDRaw|State|ExitCode' "$failed_rows"
+printf '%s\n%s\n' 'JobID|State|ExitCode' "$failed_rows"
 
 # Convert IDs such as 12345_7 into the sorted task specification 2,7,11.
 failed_ids=$(printf '%s\n' "$failed_rows" \
@@ -44,7 +51,7 @@ failed_ids=$(printf '%s\n' "$failed_rows" \
   | sort -n -u \
   | paste -sd, -)
 
-printf '\nAfter correcting the root cause, review and run:\n'
+printf '\nAfter the original array finishes and you correct the root cause, review and run:\n'
 printf '%q --tasks %q --results-dir %q --max-concurrent %q\n' \
   './scripts/submit_pipeline.sh' "$failed_ids" "$RESULTS_DIR" "$MAX_CONCURRENT"
 printf 'SLURM_ACCOUNT and SLURM_PARTITION are read from your environment.\n'

@@ -129,16 +129,19 @@ The first command shows live queue state. The second shows completed accounting 
 
 ## Recover failed elements
 
-Diagnose the element-specific logs first. Then ask the helper to identify terminal failures and prepare a command; it never submits automatically:
+Wait for the original array to finish and diagnose the failed elements in their logs. From the pipeline receipt above, recover the array ID and the actual result directory before asking the helper for a resubmission command.
 
 ```bash
-./scripts/rerun_failed.sh ARRAY_JOB_ID results/ARRAY_JOB_ID
+array_job=${submission#array_job=}
+array_job=${array_job%% *}
+results_dir=${submission#* results_dir=}
+./scripts/rerun_failed.sh "$array_job" "$results_dir"
 ```
 
 To use a smaller concurrency cap in the suggested recovery command:
 
 ```bash
-MAX_CONCURRENT=3 ./scripts/rerun_failed.sh ARRAY_JOB_ID results/ARRAY_JOB_ID
+MAX_CONCURRENT=3 ./scripts/rerun_failed.sh "$array_job" "$results_dir"
 ```
 
 After correcting the cause, run its suggested `submit_pipeline.sh` command. A recovery reuses the existing result directory, reruns only the selected IDs, and attaches a replacement combine job. The guard verifies the ownership marker and every result that will be reused before contacting SLURM.

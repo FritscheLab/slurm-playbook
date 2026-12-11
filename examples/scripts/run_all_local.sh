@@ -62,11 +62,12 @@ RESULTS_DIR=$("$PYTHON_BIN" "$PROJECT_ROOT/analysis/pipeline_guard.py" invalidat
 # Source the shared setup so Python validation and thread limits affect this shell.
 source "$SCRIPT_DIR/runtime_setup.sh"
 
-# Read tasks in manifest order; `_` consumes columns this driver does not need.
-while IFS=$'\t' read -r task_id _; do
-  [[ $task_id == task_id ]] && continue
+# Use the same TSV parser and canonical task IDs as submission and fan-in.
+task_ids=$("$PYTHON_BIN" "$PROJECT_ROOT/analysis/pipeline_guard.py" list-tasks \
+  --manifest "$PROJECT_ROOT/data/manifest.tsv")
+while IFS= read -r task_id; do
   RESULTS_DIR="$RESULTS_DIR" "$SCRIPT_DIR/run_local.sh" "$task_id"
-done < "$PROJECT_ROOT/data/manifest.tsv"
+done <<< "$task_ids"
 
 # With `set -e`, aggregation is reached only if every local task succeeded.
 "$PYTHON_BIN" "$PROJECT_ROOT/analysis/combine_results.py" \

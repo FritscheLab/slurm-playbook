@@ -102,7 +102,7 @@ The wrapper submits the array first, then a combine job with an `afterok` depend
 ./scripts/rerun_failed.sh "$array_job" "$results_dir"
 ```
 
-The helper reports failed **terminal** elements and prints a recovery command; it does not mistake pending or running tasks for failures and does not submit anything automatically.
+After the original array has finished, the helper reports failed elements and prints a recovery command for you to run after diagnosing the failure.
 
 ## Rerun a subset
 
@@ -128,11 +128,13 @@ salloc \
   --mem=8G
 ```
 
+Once the allocation starts, verify the compute node with `srun hostname`. Launch your application with `srun` and exit the allocation shell when finished.
+
 ## Array-wide accounting export
 
 ```bash
-sacct -P -j "$array_job" --units=G \
-  -o JobIDRaw,State,ElapsedRaw,TimelimitRaw,AllocCPUS,ReqMem,MaxRSS,TotalCPU,ExitCode \
+sacct -P --delimiter=$'\t' -j "$array_job" --units=G \
+  -o JobID,State,ElapsedRaw,TimelimitRaw,AllocCPUS,ReqMem,MaxRSS,TotalCPU,ExitCode \
   > "accounting_${array_job}.tsv"
 ```
 

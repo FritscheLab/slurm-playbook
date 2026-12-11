@@ -7,9 +7,9 @@ has_toc: true
 
 # Great Lakes and Armis2 operational reference
 
-**Checked against U-M ARC documentation: September 2, 2026.** Account, association, partition, and project-specific limits can be stricter than these cluster-wide values.
+**Checked against U-M ARC documentation on December 11, 2026.** Account, association, partition, and project-specific limits can be stricter than these cluster-wide values.
 
-Use this page as the one place to check U-M-specific values before a run. The worked example is tested on Great Lakes. Its SLURM pattern also applies on Armis2; what you need to re-check there is policy and data handling, not the training computation.
+Use this page to check U-M-specific values before a run. The [Great Lakes acceptance walkthrough]({{ site.baseurl }}{% link slurm-guide/quick-start.md %}#6-run-the-great-lakes-acceptance-check) shows how to verify an array and combine job against your account and partition.
 
 | Setting | Great Lakes | Armis2 |
 |---|---:|---:|
@@ -49,7 +49,7 @@ salloc --account="$SLURM_ACCOUNT" \
        --mem=8G
 ```
 
-Or use Open OnDemand for interactive applications.
+After the allocation starts, `srun hostname` confirms which compute node runs the job step. Use `srun` to launch your application on the allocated resources, and exit the shell when you are done to release the allocation. Open OnDemand is another option for interactive applications.
 
 ## Scratch
 

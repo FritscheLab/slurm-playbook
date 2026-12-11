@@ -90,7 +90,7 @@ The scheduler is not the debugger. SLURM tells you **where to look** through sta
 The worked example requires Bash 3.2+ and Python 3.10+. A SLURM account is not needed for the local checkpoints.
 
 {: .cluster }
-The example is tested on **Great Lakes**. You can use the same scheduler pattern on Armis2 after checking its current account, partition, storage, billing, and sensitive-data rules in the [U-M Cluster Reference]({{ site.baseurl }}{% link cluster-reference.md %}); a duplicate training run is not needed.
+The repository tests the synthetic workflow locally and provides a **Great Lakes** acceptance walkthrough. For a pilot on Armis2, first confirm its account, partition, storage, billing, and sensitive-data rules in the [U-M Cluster Reference]({{ site.baseurl }}{% link cluster-reference.md %}).
 
 ## Optional downloads
 

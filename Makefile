@@ -9,7 +9,9 @@ validate:
 
 syntax:
 	find examples -type f \( -name '*.sh' -o -name '*.sbatch' \) \
-		-exec $(BASH) -n {} \;
+		-exec sh -c 'status=0; \
+			for script do "$$0" -n "$$script" || status=1; done; \
+			exit "$$status"' "$(BASH)" {} +
 
 compile:
 	$(PYTHON) -m compileall -q examples/analysis tools

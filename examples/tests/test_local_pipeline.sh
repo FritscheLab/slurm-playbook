@@ -63,6 +63,35 @@ assert marker["format"] == "slurm-playbook-results"
 assert len(marker["manifest_sha256"]) == 64
 PY_VALIDATE
 
+# A valid TSV can use quoted IDs, sparse task IDs, and no final newline. The
+# driver and combiner must agree with the worker on how those rows are parsed.
+mkdir -p "$TEST_ROOT/custom-example/data"
+cp -R "$PROJECT_ROOT/analysis" "$SCRIPTS_DIR" "$TEST_ROOT/custom-example/"
+python3 - "$PROJECT_ROOT/data/manifest.tsv" "$TEST_ROOT/custom-example/data/manifest.tsv" <<'PY_MANIFEST'
+import csv
+import io
+from pathlib import Path
+import sys
+
+source, target = map(Path, sys.argv[1:])
+with source.open(encoding="utf-8", newline="") as handle:
+    reader = csv.reader(handle, delimiter="\t")
+    header = next(reader)
+    rows = {int(row[0]): row for row in reader}
+first, last = rows[24], rows[3]
+first[0] = "024"
+first[2] = first[2].upper()
+first[3] = f"0{first[3]}"
+buffer = io.StringIO()
+writer = csv.writer(buffer, delimiter="\t", lineterminator="\n", quoting=csv.QUOTE_ALL)
+writer.writerows((header, first, last))
+target.write_text(buffer.getvalue().rstrip("\n"), encoding="utf-8")
+PY_MANIFEST
+"$TEST_ROOT/custom-example/scripts/run_all_local.sh" \
+  --results-dir "$TEST_ROOT/custom-results" >/dev/null
+[[ $(cut -d, -f1 "$TEST_ROOT/custom-results/combined_results.csv") == $'task_id\n24\n3' ]] || \
+  fail 'local driver did not preserve the task IDs and order in a valid TSV'
+
 # Failure contract: a failed task must not publish a plausible result.
 mkdir -p "$TEST_ROOT/intentional-failure"
 if SIMULATE_FAILURE_TASK_ID=11 \
@@ -110,6 +139,32 @@ if python3 "$PROJECT_ROOT/analysis/combine_results.py" \
 fi
 [[ ! -e "$TEST_ROOT/stale/recombined.csv" ]] || \
   fail 'failed combine published an output'
+
+# A damaged CSV row with a surplus cell must not become an unnamed column in
+# the combined table or count as a valid unselected result during recovery.
+cp -a "$TEST_ROOT/complete" "$TEST_ROOT/malformed"
+python3 - "$TEST_ROOT/malformed/task_001.csv" <<'PY_MALFORMED'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+data = path.read_text(encoding="utf-8")
+path.write_text(data.rstrip("\n") + ",surplus\n", encoding="utf-8")
+PY_MALFORMED
+if python3 "$PROJECT_ROOT/analysis/combine_results.py" \
+  --manifest "$PROJECT_ROOT/data/manifest.tsv" \
+  --input-dir "$TEST_ROOT/malformed" \
+  --output "$TEST_ROOT/malformed/recombined.csv" \
+  --summary "$TEST_ROOT/malformed/recombined.md" >/dev/null 2>&1; then
+  fail 'combine accepted a result row with a surplus cell'
+fi
+[[ ! -e "$TEST_ROOT/malformed/recombined.csv" ]] || \
+  fail 'malformed result produced a combined output'
+if SLURM_ACCOUNT=training SLURM_PARTITION=standard \
+  "$SCRIPTS_DIR/submit_pipeline.sh" --tasks 6 \
+    --results-dir "$TEST_ROOT/malformed" --dry-run >/dev/null 2>&1; then
+  fail 'partial recovery accepted an unselected result row with a surplus cell'
+fi
 
 # Cleanup guard: unowned contents survive, while an owned run can be cleaned.
 mkdir -p "$TEST_ROOT/unowned"
@@ -223,10 +278,28 @@ esac
 MOCK_SBATCH
 cat > "$TEST_ROOT/mock-bin/sacct" <<'MOCK_SACCT'
 #!/usr/bin/env bash
+case " $* " in
+  *JobIDRaw*)
+    printf '%s\n' '7009|FAILED|2:0' '7012|TIMEOUT|0:0'
+    exit 0 ;;
+esac
 printf '%s\n' \
+  '7001|FAILED|2:0' \
+  '7001_6.batch|FAILED|2:0' \
   '7001_6|FAILED|2:0' \
+  '7001_11|COMPLETED|0:0' \
   '7001_19|TIMEOUT|0:0' \
-  '7001_23|CANCELLED by 123|0:15'
+  '7001_20|REVOKED|0:0' \
+  '7001_21|RUNNING|0:0'
+case " $* " in
+  *State%32*) printf '%s\n' '7001_17|OUT_OF_MEMORY|0:125' ;;
+  *) printf '%s\n' '7001_17|OUT_OF_ME+|0:125' ;;
+esac
+case " $* " in
+  *--state=*) ;;  # These elements were cancelled before they were eligible.
+  *' --array '*) printf '%s\n' '7001_22|CANCELLED by 123|0:15' '7001_23|CANCELLED by 123|0:15' ;;
+  *) printf '%s\n' '7001_[22-23]|CANCELLED by 123|0:15' ;;
+esac
 MOCK_SACCT
 chmod +x "$TEST_ROOT/mock-bin/sbatch" "$TEST_ROOT/mock-bin/sacct"
 export MOCK_SBATCH_LOG="$TEST_ROOT/mock-sbatch.log"
@@ -251,7 +324,7 @@ rerun_suggestion=$(PATH="$TEST_ROOT/mock-bin:$PATH" MAX_CONCURRENT=2 \
 rerun_normalized=$(printf '%s' "$rerun_suggestion" | tr -d '\\')
 [[ $rerun_normalized == *'submit_pipeline.sh'* ]] || \
   fail 'failed-task helper did not suggest the pipeline wrapper'
-[[ $rerun_normalized == *'--tasks 6,19,23'* ]] || \
+[[ $rerun_normalized == *'--tasks 6,17,19,22,23 '* ]] || \
   fail 'failed-task helper suggested the wrong failed task IDs'
 [[ $rerun_normalized == *'--max-concurrent 2'* ]] || \
   fail 'failed-task helper ignored MAX_CONCURRENT'

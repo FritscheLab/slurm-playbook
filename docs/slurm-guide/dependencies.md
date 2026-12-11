@@ -61,7 +61,7 @@ array_job=${array_job%% *}
 results_dir=${submission#* results_dir=}
 ```
 
-Inside the wrapper, the combine submission uses `--dependency=afterok:<array_job_id>`. That makes the downstream job eligible only after every element represented by the base array job ID succeeds. The last three lines save the returned run context for later accounting or recovery commands.
+Inside the wrapper, the combine submission uses `--dependency=afterok:<array_job_id>`. That makes the downstream job eligible only after every element represented by the base array job ID succeeds. If that dependency fails, the original combine job cannot be released by a later retry. The last three lines save the returned run context for later accounting or recovery commands.
 
 {: .key }
 SLURM checks completion and exit status. The combine script itself can perform complex logic—schema validation, missing-task detection, statistical correction, aggregation, plotting, and report generation.
@@ -85,7 +85,7 @@ Start with the example's readable accounting table:
 ./scripts/sacct_summary.sh "$array_job"
 ```
 
-Inspect each element's state, exit code, and task-specific log. Then let the recovery helper filter the failed terminal elements and print a guarded recovery command:
+Wait for the original array to finish and inspect each element's state, exit code, and task-specific log. Then let the recovery helper identify failed elements and print a guarded recovery command.
 
 ```bash
 ./scripts/rerun_failed.sh "$array_job" "$results_dir"

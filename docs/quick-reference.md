@@ -45,7 +45,7 @@ seff JOB_ID
 seff ARRAY_ID_TASK_ID
 
 sacct -j JOB_ID --units=G \
-  -o JobIDRaw,State,Elapsed,Timelimit,AllocCPUS,ReqMem,MaxRSS,TotalCPU,ExitCode
+  -o JobID,State,Elapsed,Timelimit,AllocCPUS,ReqMem,MaxRSS,TotalCPU,ExitCode
 ```
 
 ## Cancel
@@ -103,7 +103,7 @@ results_dir=${submission#* results_dir=}
 ./scripts/rerun_failed.sh "$array_job" "$results_dir"
 ```
 
-The recovery helper reports failed terminal tasks and suggests the guarded resubmission command. Diagnose the logs and correct the cause before running that suggestion.
+Wait for the original array to finish. The helper reports failed tasks and suggests the guarded resubmission command. Diagnose the logs and correct the cause before running that suggestion.
 
 ## Common pending reasons
 

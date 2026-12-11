@@ -41,7 +41,8 @@ jobs:
       - name: Check scripts with the macOS system Bash
         run: make syntax BASH=/bin/bash
       - name: Run the local workflow with the macOS system Bash
-        run: make test-local BASH=/bin/bash
+        # Child scripts resolve Bash through their /usr/bin/env shebangs.
+        run: PATH="/bin:$PATH" make test-local BASH=/bin/bash
       - name: Confirm release assets reproduce across platforms
         run: make release-check
 

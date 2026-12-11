@@ -21,7 +21,9 @@ from pathlib import Path
 import re
 import sys
 import tempfile
-from typing import Final, Iterable, Sequence
+from typing import Final, Sequence
+
+from analyze_one_trait import validate_row
 
 # The manifest defines task identity; the result schema carries those fields
 # forward with estimates, runtime evidence, and a manifest-row fingerprint.
@@ -68,12 +70,15 @@ def parse_args() -> argparse.Namespace:
 
 
 def _require_columns(
-    fieldnames: Iterable[str] | None, required: Sequence[str], context: str
+    fieldnames: Sequence[str] | None, required: Sequence[str], context: str
 ) -> None:
-    present = set(fieldnames or [])
+    names = fieldnames or []
+    present = set(names)
     missing = [column for column in required if column not in present]
     if missing:
         raise ValidationError(f"{context} is missing columns: {', '.join(missing)}")
+    if "" in present or len(names) != len(present):
+        raise ValidationError(f"{context} has an empty or duplicate column name")
 
 
 def manifest_fingerprint(row: dict[str, str]) -> str:
@@ -95,6 +100,8 @@ def read_manifest(path: Path) -> list[dict[str, str]]:
         reader = csv.DictReader(handle, delimiter="\t")
         _require_columns(reader.fieldnames, MANIFEST_REQUIRED, "manifest")
         for line_number, row in enumerate(reader, start=2):
+            if None in row or None in row.values():
+                raise ValidationError(f"manifest line {line_number} does not match its header")
             try:
                 task_id = int(row["task_id"])
             except ValueError as exc:
@@ -120,12 +127,18 @@ def read_one_result(path: Path) -> dict[str, str]:
     if not path.is_file() or path.stat().st_size == 0:
         raise ValidationError(f"missing or empty result: {path}")
     with path.open("r", encoding="utf-8", newline="") as handle:
-        reader = csv.DictReader(handle)
-        _require_columns(reader.fieldnames, RESULT_REQUIRED, str(path))
-        rows = list(reader)
+        try:
+            reader = csv.DictReader(handle, strict=True)
+            _require_columns(reader.fieldnames, RESULT_REQUIRED, str(path))
+            rows = list(reader)
+        except csv.Error as exc:
+            raise ValidationError(f"malformed result CSV: {path}: {exc}") from exc
     if len(rows) != 1:
         raise ValidationError(f"{path} must contain exactly one data row; found {len(rows)}")
-    return rows[0]
+    result = rows[0]
+    if None in result or None in result.values():
+        raise ValidationError(f"{path} has a result row that does not match its header")
+    return result
 
 
 def validate_numeric(row: dict[str, str], source: Path) -> None:
@@ -181,11 +194,22 @@ def validate_result_against_manifest(
         raise ValidationError(
             f"task ID mismatch in {source}: expected {expected_id}, got {observed_id}"
         )
-    for field in ("phenotype", "outcome_type", "n", "seed", "work", "resource_class"):
-        if result[field] != manifest_row[field]:
+    # The worker publishes canonical outcome types and integers. The digest
+    # below still requires an exact match to the original manifest row.
+    n, seed, work, outcome_type = validate_row(manifest_row)
+    expected_fields = {
+        "phenotype": manifest_row["phenotype"],
+        "outcome_type": outcome_type,
+        "n": str(n),
+        "seed": str(seed),
+        "work": str(work),
+        "resource_class": manifest_row["resource_class"],
+    }
+    for field, expected in expected_fields.items():
+        if result[field] != expected:
             raise ValidationError(
                 f"{field} mismatch for task {expected_id} in {source}: "
-                f"expected {manifest_row[field]!r}, got {result[field]!r}"
+                f"expected {expected!r}, got {result[field]!r}"
             )
     expected_hash = manifest_fingerprint(manifest_row)
     if result["manifest_row_sha256"] != expected_hash:

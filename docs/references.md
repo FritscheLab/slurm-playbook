@@ -32,9 +32,10 @@ The web guide and tested repository files are the versions we keep current. The 
 
 ## U-M operations and policy
 
-Time-sensitive operational statements are centralized in the [U-M Cluster Reference]({{ site.baseurl }}{% link cluster-reference.md %}). These primary pages were last checked for this playbook on September 2, 2026:
+The [U-M Cluster Reference]({{ site.baseurl }}{% link cluster-reference.md %}) records when the operational values were checked against these ARC sources.
 
 - [U-M ARC SLURM User Guide](https://documentation.its.umich.edu/arc-hpc/slurm-user-guide)
+- [Interactive jobs with `salloc` and `srun`](https://documentation.its.umich.edu/node/4983)
 - [Great Lakes defaults, partition limits, and storage](https://documentation.its.umich.edu/arc-hpc/greatlakes/user-guide/defaults-limits)
 - [Great Lakes policies and billing](https://documentation.its.umich.edu/arc-hpc/greatlakes/policies)
 - [Armis2 defaults, partition limits, and storage](https://documentation.its.umich.edu/arc-hpc/armis2/cluster-defaults-partition-limits-storage)

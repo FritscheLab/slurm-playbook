@@ -25,7 +25,7 @@ Do not start by doubling memory or walltime. Start with state and reason, then f
 squeue -j JOB_ID -o '%.20i %.2t %.10M %R'
 scontrol show job -dd JOB_ID
 sacct -j JOB_ID --units=G \
-  -o JobIDRaw,State,Elapsed,AllocCPUS,ReqMem,MaxRSS,TotalCPU,ExitCode
+  -o JobID,State,Elapsed,AllocCPUS,ReqMem,MaxRSS,TotalCPU,ExitCode
 tail -n 200 logs/JOB_SPECIFIC.err
 ```
 

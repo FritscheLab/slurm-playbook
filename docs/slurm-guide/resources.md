@@ -61,7 +61,7 @@ Use `MaxRSS` across multiple tasks and inspect the `.batch` step when the alloca
 
 ```bash
 sacct -j JOB_ID --units=G \
-  -o JobIDRaw,State,Elapsed,AllocCPUS,ReqMem,MaxRSS,ExitCode
+  -o JobID,State,Elapsed,AllocCPUS,ReqMem,MaxRSS,ExitCode
 ```
 
 Replace `JOB_ID` with the job ID printed when you submitted the representative task.

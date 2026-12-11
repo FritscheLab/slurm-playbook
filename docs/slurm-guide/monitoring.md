@@ -61,8 +61,10 @@ seff JOB_ID
 
 ```bash
 sacct -j ARRAY_JOB_ID --units=G \
-  -o JobIDRaw,State,Elapsed,Timelimit,AllocCPUS,ReqMem,MaxRSS,TotalCPU,ExitCode
+  -o JobID,State,Elapsed,Timelimit,AllocCPUS,ReqMem,MaxRSS,TotalCPU,ExitCode
 ```
+
+`JobID` shows array elements as `ARRAY_JOB_ID_TASK_ID`, which matches the IDs in filenames such as `logs/trait_array_12345_6.out`.
 
 Look at distributions rather than a single task:
 
@@ -77,7 +79,7 @@ One `seff` report is a clue. Array-wide `sacct` is evidence.
 
 ## Why MaxRSS can look blank
 
-Some accounting layouts place memory on the `.batch` step rather than the allocation row. Do not conclude that memory was zero. Include steps or explicitly inspect `JOB_ID.batch`.
+Some accounting layouts place memory on the `.batch` step rather than the allocation row. Include the step rows or explicitly inspect `JOB_ID.batch`. For a step with multiple Slurm tasks, `MaxRSS` is the largest value reported for one task. Estimating peak memory for the entire step requires additional measurements.
 
 ## Log naming patterns
 

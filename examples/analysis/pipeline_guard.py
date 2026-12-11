@@ -5,10 +5,11 @@ This small command-line helper keeps path, manifest, and recovery checks out of
 the Bash wrappers so those wrappers remain compatible with macOS Bash 3.2.
 Only the Python standard library is used.
 
-The four subcommands form the safety boundary used by the wrappers: ``resolve``
+The subcommands form the workflow contract used by the wrappers: ``resolve``
 canonicalizes a path, ``prepare`` initializes or cleans an owned run,
 ``invalidate`` removes named stale publications, and ``select`` validates a
-full-run or recovery array specification.
+full-run or recovery array specification. ``list-tasks`` reports task IDs in
+manifest order for the local driver.
 """
 
 from __future__ import annotations
@@ -58,6 +59,11 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         help="required existing pipeline-owned directory for a partial selection",
     )
+
+    list_tasks = subparsers.add_parser(
+        "list-tasks", help="print one task ID per line in manifest order"
+    )
+    list_tasks.add_argument("--manifest", required=True, type=Path)
 
     prepare = subparsers.add_parser(
         "prepare", help="initialize or safely clean a pipeline result directory"
@@ -386,8 +392,7 @@ def select_tasks(manifest: Path, tasks: str | None, results_dir: Path | None) ->
 def main() -> int:
     args = parse_args()
     try:
-        # Successful subcommands print exactly one machine-readable value to
-        # stdout; the Bash wrappers capture it with command substitution.
+        # The Bash wrappers capture the machine-readable output on stdout.
         if args.command == "resolve":
             print(guard_path(args.path))
         elif args.command == "prepare":
@@ -407,6 +412,9 @@ def main() -> int:
             )
         elif args.command == "select":
             print(select_tasks(args.manifest, args.tasks, args.results_dir))
+        elif args.command == "list-tasks":
+            for row in read_manifest(args.manifest):
+                print(int(row["task_id"]))
         else:  # pragma: no cover - argparse constrains this branch
             raise AssertionError(f"unexpected command: {args.command}")
         return 0

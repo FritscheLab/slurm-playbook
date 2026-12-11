@@ -4,7 +4,7 @@ A hands-on, GitHub Pages-ready guide for building measurable and recoverable CPU
 
 Reach for this playbook when you need to run a first job, choose realistic resources, parallelize independent work, inspect a failure, or recover selected array elements. The dependency-free 24-task example lets you practice each pattern locally before involving the scheduler.
 
-[Open the playbook website](https://fritschelab.github.io/slurm-playbook/) *(available after GitHub Pages is enabled)*
+[Open the playbook website](https://fritschelab.github.io/slurm-playbook/)
 
 ## Audience and scope
 
@@ -12,7 +12,7 @@ If you can work in a Unix shell, this resource gives you a reliable path from on
 
 The examples cover serial and threaded CPU programs, single-node process pools, independent array tasks, one fan-in stage, accounting, and targeted recovery. They do not teach MPI, multi-node jobs, GPUs, cluster administration, or project-specific compliance decisions.
 
-The worked example is tested on **Great Lakes**. The same SLURM pattern transfers to Armis2; the differences that matter here are operational policy and approved-data boundaries, so there is no need to repeat the training run there. Check the [dated U-M cluster reference](docs/cluster-reference.md) before a substantial run.
+The worked example includes scheduler-free tests and a separate **Great Lakes** acceptance walkthrough. If you work on Armis2, use its own account and partition and confirm its storage and data-handling rules before a small pilot. See the [U-M cluster reference](docs/cluster-reference.md).
 
 ## What is included
 

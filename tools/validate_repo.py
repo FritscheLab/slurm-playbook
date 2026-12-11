@@ -220,7 +220,10 @@ class Validator:
             if path.suffix != ".md":
                 continue
             for raw_target in MARKDOWN_LINK_RE.findall(text):
-                target = raw_target.strip().split()[0].strip("<>")
+                parts = raw_target.split(maxsplit=1)
+                if not parts:
+                    continue
+                target = parts[0].strip("<>")
                 if not target or target.startswith(("#", "http://", "https://", "mailto:")):
                     continue
                 if "{{" in target or "{%" in target:
@@ -382,6 +385,8 @@ class Validator:
         expected: dict[str, bytes] = {}
         for path in sorted(source.rglob("*")):
             relative = path.relative_to(source)
+            if relative.parts[0] == ".test-output":
+                continue
             if path.is_symlink():
                 self.error(f"example pipeline source contains a symlink: {relative}")
                 continue
